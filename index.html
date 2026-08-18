@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS // AI Core Interface</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ff3b30">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-orbitron/1.0.0/orbitron.min.css" rel="stylesheet" onerror="this.remove()">
+<style>
+@import url('https://fonts.cdnfonts.com/css/orbitron');
+@import url('https://fonts.cdnfonts.com/css/share-tech-mono');
+
+:root{
+  --bg:#0a0403;
+  --bg-panel:#140705;
+  --cyan:#ff3b30;
+  --cyan-dim:#8a2b1e;
+  --cyan-glow:rgba(255,80,40,0.55);
+  --amber:#ffc247;
+  --line:rgba(255,80,40,0.22);
+  --text-dim:#a05a3d;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+
+body{
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(90,25,15,0.4) 0%, rgba(10,4,3,0) 60%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px),
+    var(--bg);
+  color:var(--cyan);
+  font-family:'Share Tech Mono', 'Consolas', monospace;
+  min-height:100vh;
+  overflow-x:hidden;
+  padding:18px 14px 40px;
+  position:relative;
+}
+
+body::before{
+  content:'';
+  position:fixed; inset:0;
+  background:linear-gradient(rgba(255,80,40,0.03) 50%, transparent 50%);
+  background-size:100% 4px;
+  pointer-events:none;
+  z-index:50;
+  mix-blend-mode:overlay;
+}
+
+.scanline{
+  position:fixed; left:0; right:0; height:120px;
+  background:linear-gradient(180deg, transparent, rgba(255,80,40,0.08), transparent);
+  animation:scan 7s linear infinite;
+  pointer-events:none;
+  z-index:40;
+}
+@keyframes scan{
+  0%{top:-120px}
+  100%{top:100vh}
+}
+
+/* ---- Top bar ---- */
+.topbar{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  border-bottom:1px solid var(--line);
+  padding-bottom:12px; margin-bottom:16px;
+}
+.brand{
+  font-family:'Orbitron', sans-serif;
+  font-size:19px; letter-spacing:5px; font-weight:700;
+  color:#fff2e8;
+  text-shadow:0 0 12px var(--cyan-glow);
+}
+.brand span{color:var(--cyan); font-weight:400;}
+.brand-sub{
+  font-size:9px; letter-spacing:3px; color:var(--text-dim); margin-top:4px;
+}
+.clock-block{ text-align:right; }
+.clock{
+  font-family:'Orbitron', sans-serif; font-size:22px; letter-spacing:2px;
+  color:#fff2e8; text-shadow:0 0 10px var(--cyan-glow);
+}
+.date{ font-size:10px; color:var(--text-dim); letter-spacing:2px; margin-top:3px; text-transform:uppercase; }
+
+/* ---- Layout ---- */
+.grid{
+  display:grid;
+  grid-template-columns: 1fr;
+  gap:14px;
+}
+@media(min-width:860px){
+  .grid{ grid-template-columns: 240px 1fr 240px; align-items:start; }
+}
+
+.panel{
+  border:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(255,80,40,0.05), rgba(20,7,5,0.6));
+  padding:12px;
+  position:relative;
+}
+.panel::before, .panel::after{
+  content:''; position:absolute; width:10px; height:10px;
+  border:1px solid var(--cyan-dim);
+}
+.panel::before{ top:-1px; left:-1px; border-right:none; border-bottom:none; }
+.panel::after{ bottom:-1px; right:-1px; border-left:none; border-top:none; }
+
+.panel-title{
+  font-size:10px; letter-spacing:3px; color:var(--cyan);
+  border-bottom:1px solid var(--line); padding-bottom:6px; margin-bottom:10px;
+  display:flex; justify-content:space-between;
+}
+.panel-title .dot{
+  width:6px; height:6px; border-radius:50%; background:var(--cyan);
+  box-shadow:0 0 6px var(--cyan); align-self:center;
+  animation:blink 2s infinite;
+}
+@keyframes blink{ 50%{opacity:0.25} }
+
+.metric{ margin-bottom:12px; }
+.metric-label{ display:flex; justify-content:space-between; font-size:10px; color:var(--text-dim); letter-spacing:1px; margin-bottom:4px;}
+.metric-label b{ color:var(--cyan); font-weight:400; }
+.bar{ height:5px; background:rgba(255,80,40,0.1); position:relative; overflow:hidden; }
+.bar i{
+  position:absolute; left:0; top:0; bottom:0; background:var(--cyan);
+  box-shadow:0 0 8px var(--cyan-glow);
+}
+
+.loglist{ font-size:10.5px; line-height:1.9; color:var(--text-dim); }
+.loglist b{ color:var(--cyan); font-weight:400;}
+.loglist .amber{ color:var(--amber); }
+
+/* ---- Center core ---- */
+.core-wrap{
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:20px 0 10px;
+}
+.core-stage{
+  position:relative; width:min(78vw, 360px); aspect-ratio:1/1;
+}
+.core-stage svg{ width:100%; height:100%; overflow:visible; }
+
+.hud-callout{
+  position:absolute; width:34%; font-size:8.5px; letter-spacing:1px; line-height:1.5;
+  pointer-events:none;
+}
+.hud-callout .hc-label{ color:var(--text-dim); }
+.hud-callout .hc-value{
+  color:var(--cyan); text-shadow:0 0 6px var(--cyan-glow); margin-top:2px;
+  font-size:9.5px;
+}
+.hc-tl{ top:3%; left:1%; text-align:left; }
+.hc-tr{ top:3%; right:1%; text-align:right; }
+.hc-bl{ bottom:3%; left:1%; text-align:left; }
+.hc-br{ bottom:3%; right:1%; text-align:right; }
+.hud-callout .hc-sep{ height:8px; }
+
+.ring{ fill:none; }
+.ring-outer{ stroke:var(--cyan-dim); stroke-width:1; opacity:0.6; }
+.ring-mid{ stroke:var(--cyan); stroke-width:1.5; stroke-dasharray:4 10; }
+.ring-inner{ stroke:var(--cyan); stroke-width:1; opacity:0.8; }
+.ring-tick{ stroke:var(--cyan-dim); stroke-width:1; }
+
+.spin-slow{ animation:spin 40s linear infinite; transform-origin:center; }
+.spin-slow-rev{ animation:spin-rev 30s linear infinite; transform-origin:center; }
+.spin-mid{ animation:spin 18s linear infinite; transform-origin:center; }
+.spin-fast-rev{ animation:spin-rev 9s linear infinite; transform-origin:center; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+@keyframes spin-rev{ to{ transform:rotate(-360deg); } }
+
+.core-center{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:34%; height:34%; border-radius:50%;
+  background:radial-gradient(circle, rgba(255,230,190,0.95) 0%, rgba(255,90,30,0.6) 40%, rgba(255,90,30,0) 72%);
+  animation:pulse 3.2s ease-in-out infinite;
+  filter:blur(0.3px);
+}
+@keyframes pulse{
+  0%,100%{ opacity:0.75; transform:translate(-50%,-50%) scale(0.94); }
+  50%{ opacity:1; transform:translate(-50%,-50%) scale(1.05); }
+}
+
+.core-status{
+  margin-top:14px; text-align:center;
+}
+.core-status .label{
+  font-family:'Orbitron', sans-serif; font-size:12px; letter-spacing:5px; color:#fff2e8;
+  text-shadow:0 0 10px var(--cyan-glow);
+}
+.core-status .sub{ font-size:10px; color:var(--text-dim); letter-spacing:2px; margin-top:6px; }
+
+.waveform{
+  display:flex; align-items:flex-end; justify-content:center; gap:2px;
+  height:26px; margin-top:14px;
+}
+.waveform i{
+  width:3px; background:var(--cyan); opacity:0.75;
+  animation:wave 1.2s ease-in-out infinite;
+  box-shadow:0 0 4px var(--cyan-glow);
+}
+@keyframes wave{ 0%,100%{ height:20%; } 50%{ height:100%; } }
+
+/* ---- Bottom ticker ---- */
+.ticker{
+  margin-top:16px; border-top:1px solid var(--line); padding-top:8px;
+  font-size:10px; letter-spacing:1.5px; color:var(--text-dim);
+  white-space:nowrap; overflow:hidden;
+}
+.ticker span{ display:inline-block; padding-right:60px; animation:ticker 22s linear infinite; }
+@keyframes ticker{ from{ transform:translateX(0); } to{ transform:translateX(-100%); } }
+.ticker b{ color:var(--cyan); }
+
+.tag-row{ display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.tag{
+  font-size:9px; letter-spacing:1.5px; border:1px solid var(--line); color:var(--text-dim);
+  padding:3px 7px;
+}
+
+/* ---- Env panel ---- */
+.env-panel{ margin-top:14px; }
+.env-grid{
+  display:grid; grid-template-columns:repeat(2,1fr); gap:10px;
+}
+@media(min-width:640px){
+  .env-grid{ grid-template-columns:repeat(4,1fr); }
+}
+.env-cell{
+  border:1px solid var(--line);
+  padding:10px 10px 12px;
+  position:relative;
+  background:rgba(255,80,40,0.03);
+}
+.env-label{ font-size:9px; letter-spacing:2px; color:var(--text-dim); margin-bottom:8px; }
+.env-value{
+  font-family:'Orbitron', sans-serif; font-size:17px; color:#fff2e8;
+  text-shadow:0 0 8px var(--cyan-glow); line-height:1.2;
+}
+.env-sub{ font-size:9.5px; color:var(--text-dim); margin-top:5px; letter-spacing:1px; }
+.moon-icon{
+  width:22px; height:22px; border-radius:50%; display:inline-block; vertical-align:middle;
+  margin-right:8px; position:relative; background:#221008; box-shadow:inset 0 0 0 1px var(--cyan-dim);
+  overflow:hidden;
+}
+.moon-icon .lit{
+  position:absolute; top:0; bottom:0; background:#ffe9c9; box-shadow:0 0 6px #ffe9c9;
+}
+
+/* ---- Voice control ---- */
+.mic-btn{
+  width:100%; padding:10px; margin-top:2px;
+  background:rgba(255,80,40,0.06); border:1px solid var(--cyan-dim); color:var(--cyan);
+  font-family:'Share Tech Mono', monospace; font-size:11px; letter-spacing:2px;
+  cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.mic-btn:active{ background:rgba(255,80,40,0.15); }
+.mic-btn.listening{ animation:blink 1s infinite; border-color:var(--cyan); }
+.mic-dot{ width:8px; height:8px; border-radius:50%; background:var(--cyan-dim); flex-shrink:0; }
+.mic-btn.listening .mic-dot{ background:var(--cyan); box-shadow:0 0 6px var(--cyan); }
+.voice-log{ font-size:9.5px; color:var(--text-dim); margin-top:8px; min-height:28px; line-height:1.5; }
+.voice-log b{ color:var(--cyan); font-weight:400; }
+
+.text-row{ display:flex; gap:6px; margin-top:8px; }
+.text-input{
+  flex:1; background:rgba(255,80,40,0.04); border:1px solid var(--line); color:var(--cyan);
+  font-family:'Share Tech Mono', monospace; font-size:11px; padding:8px 9px; outline:none;
+}
+.text-input::placeholder{ color:var(--text-dim); }
+.text-input:focus{ border-color:var(--cyan-dim); }
+.text-send{
+  background:rgba(255,80,40,0.08); border:1px solid var(--cyan-dim); color:var(--cyan);
+  font-family:'Share Tech Mono', monospace; font-size:10px; letter-spacing:1px; padding:0 12px;
+  cursor:pointer;
+}
+.text-send:active{ background:rgba(255,80,40,0.18); }
+
+.mute-row{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-top:8px; font-size:9.5px; letter-spacing:1px; color:var(--text-dim);
+}
+.mute-switch{
+  width:30px; height:16px; border:1px solid var(--cyan-dim); position:relative;
+  cursor:pointer; background:rgba(255,80,40,0.04); flex-shrink:0;
+}
+.mute-switch i{
+  position:absolute; top:1px; left:1px; width:12px; height:12px;
+  background:var(--text-dim); transition:left 0.15s;
+}
+.mute-switch.on i{ left:15px; background:var(--cyan); box-shadow:0 0 5px var(--cyan); }
+
+.device-row{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:10px; letter-spacing:1px; padding:6px 0; border-bottom:1px solid var(--line);
+}
+.device-row:last-child{ border-bottom:none; }
+.device-state{ font-size:9px; letter-spacing:1px; padding:2px 6px; border:1px solid var(--line); }
+.device-state.on{ color:var(--cyan); border-color:var(--cyan-dim); text-shadow:0 0 5px var(--cyan-glow); }
+.device-state.off{ color:var(--text-dim); }
+
+/* ---- Reproductor de música ---- */
+.player-controls{ display:flex; gap:8px; margin-top:10px; }
+.player-btn{
+  flex:1; padding:9px; background:rgba(255,80,40,0.06); border:1px solid var(--cyan-dim);
+  color:var(--cyan); font-family:'Share Tech Mono', monospace; font-size:11px; letter-spacing:1px;
+  cursor:pointer;
+}
+.player-btn:active{ background:rgba(255,80,40,0.16); }
+.track-name{ font-size:10px; color:var(--text-dim); margin-top:8px; letter-spacing:1px; }
+.track-name b{ color:var(--cyan); font-weight:400; }
+.ext-row{ display:flex; gap:6px; margin-top:10px; }
+.ext-input{
+  flex:1; background:rgba(255,80,40,0.04); border:1px solid var(--line); color:var(--cyan);
+  font-family:'Share Tech Mono', monospace; font-size:10.5px; padding:7px 8px; outline:none;
+}
+.ext-input::placeholder{ color:var(--text-dim); }
+.ext-btn{
+  background:rgba(255,80,40,0.08); border:1px solid var(--cyan-dim); color:var(--cyan);
+  font-family:'Share Tech Mono', monospace; font-size:9.5px; letter-spacing:1px; padding:0 10px;
+  cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div class="topbar">
+  <div>
+    <div class="brand">JARVIS <span>// AI CORE</span></div>
+    <div class="brand-sub">ASISTENTE PERSONAL — INTERFAZ DE REFERENCIA</div>
+  </div>
+  <div class="clock-block">
+    <div class="clock" id="clock">--:--:--</div>
+    <div class="date" id="date">CARGANDO</div>
+    <button id="installBtn" style="display:none; margin-top:6px; background:rgba(255,80,40,0.1); border:1px solid var(--cyan-dim); color:var(--cyan); font-family:'Share Tech Mono',monospace; font-size:9px; letter-spacing:1px; padding:5px 9px; cursor:pointer;">⬇ INSTALAR APP</button>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- LEFT PANEL -->
+  <div class="panel">
+    <div class="panel-title">SISTEMA <span class="dot"></span></div>
+    <div class="metric">
+      <div class="metric-label"><span>NÚCLEO</span><b id="m1v">62%</b></div>
+      <div class="bar"><i id="m1" style="width:62%"></i></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label"><span>MEMORIA</span><b id="m2v">47%</b></div>
+      <div class="bar"><i id="m2" style="width:47%"></i></div>
+    </div>
+    <div class="metric">
+      <div class="metric-label"><span>RED</span><b id="m3v">81%</b></div>
+      <div class="bar"><i id="m3" style="width:81%"></i></div>
+    </div>
+    <div class="metric" style="margin-bottom:0">
+      <div class="metric-label"><span>CONECTORES MCP</span><b id="m4v">4/6</b></div>
+      <div class="bar"><i id="m4" style="width:66%"></i></div>
+    </div>
+  </div>
+
+  <!-- VOICE + HOME PANEL (mobile: se apila aquí; desktop: bajo SISTEMA) -->
+  <div class="panel" style="grid-column:1;">
+    <div class="panel-title">LLAVE API <span class="dot"></span></div>
+    <div class="text-row">
+      <input type="password" class="text-input" id="apiKeyInput" placeholder="sk-ant-...">
+      <button class="text-send" id="apiKeySave">GUARDAR</button>
+    </div>
+    <div class="env-sub" id="apiKeyStatus" style="margin-top:6px;">Necesaria para que Jarvis piense. Se guarda solo en este navegador.</div>
+  </div>
+
+  <div class="panel" style="grid-column:1;">
+    <div class="panel-title">CONTROL DE VOZ <span class="dot"></span></div>
+    <button class="mic-btn" id="micBtn"><span class="mic-dot"></span><span id="micLabel">TOCA PARA HABLAR</span></button>
+    <div class="voice-log" id="voiceLog">Di algo como <b>"enciende la luz"</b>, o pregúntame cualquier cosa</div>
+    <div class="text-row">
+      <input type="text" class="text-input" id="textInput" placeholder="O escribe aquí…">
+      <button class="text-send" id="textSend">ENVIAR</button>
+    </div>
+    <div class="mute-row">
+      <span>SOLO TEXTO (sin voz)</span>
+      <div class="mute-switch" id="muteSwitch"><i></i></div>
+    </div>
+    <div class="mute-row" style="margin-top:6px; gap:8px;">
+      <span style="flex-shrink:0;">VOZ</span>
+      <select id="voiceSelect" class="text-input" style="flex:1; font-size:9.5px; padding:6px 7px;"></select>
+    </div>
+
+    <div style="margin-top:14px;">
+      <div class="device-row">
+        <span>LUZ SALÓN</span>
+        <span class="device-state off" id="devLight">APAGADA</span>
+      </div>
+      <div class="device-row">
+        <span>MÚSICA</span>
+        <span class="device-state off" id="devMusic">PARADA</span>
+      </div>
+      <div class="device-row">
+        <span>CLIMATIZACIÓN</span>
+        <span class="device-state off" id="devClima">APAGADA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MUSIC PLAYER PANEL -->
+  <div class="panel" style="grid-column:1;">
+    <div class="panel-title">MÚSICA <span class="dot"></span></div>
+    <audio id="audioPlayer" preload="none"></audio>
+    <div class="track-name" id="trackName">Sin reproducir</div>
+    <div class="player-controls">
+      <button class="player-btn" id="prevBtn">⏮ ANT.</button>
+      <button class="player-btn" id="playBtn">▶ PLAY</button>
+      <button class="player-btn" id="nextBtn">SIG. ⏭</button>
+    </div>
+    <div class="ext-row">
+      <input type="text" class="ext-input" id="extQuery" placeholder="Buscar canción/artista…">
+      <button class="ext-btn" id="extSpotify">SPOTIFY</button>
+      <button class="ext-btn" id="extYT">YOUTUBE</button>
+    </div>
+  </div>
+
+  <!-- AUTO-READ NOTIFICATIONS PANEL -->
+  <div class="panel" style="grid-column:1;">
+    <div class="panel-title">LECTURA AUTOMÁTICA <span class="dot"></span></div>
+    <button class="mic-btn" id="autoReadBtn"><span class="mic-dot" id="autoReadDot"></span><span id="autoReadLabel">ACTIVAR LECTURA</span></button>
+    <div class="voice-log" id="autoReadLog">Cuando esté activa, el asistente anunciará por voz correos, mensajes y eventos nuevos.</div>
+  </div>
+
+  <!-- CENTER CORE -->
+  <div class="core-wrap">
+    <div class="core-stage">
+      <div class="hud-callout hc-tl">
+        <div class="hc-label">CORREO</div>
+        <div class="hc-value" id="notifMail">3 NUEVOS</div>
+        <div class="hc-sep"></div>
+        <div class="hc-label">LLAMADAS</div>
+        <div class="hc-value" id="notifCalls">1 PERDIDA</div>
+      </div>
+      <div class="hud-callout hc-tr">
+        <div class="hc-label">CALENDARIO</div>
+        <div class="hc-value" id="notifCal">14:30 REUNIÓN</div>
+        <div class="hc-sep"></div>
+        <div class="hc-label">WHATSAPP</div>
+        <div class="hc-value" id="notifWA">2 MENSAJES</div>
+      </div>
+      <svg viewBox="0 0 300 300">
+        <g class="spin-slow-rev">
+          <circle class="ring ring-outer" cx="150" cy="150" r="140"/>
+          <g class="ring-tick">
+            <line x1="150" y1="6" x2="150" y2="20"/>
+            <line x1="150" y1="280" x2="150" y2="294"/>
+            <line x1="6" y1="150" x2="20" y2="150"/>
+            <line x1="280" y1="150" x2="294" y2="150"/>
+          </g>
+        </g>
+        <g class="spin-mid">
+          <circle class="ring ring-mid" cx="150" cy="150" r="115"/>
+        </g>
+        <g class="spin-fast-rev">
+          <circle class="ring ring-inner" cx="150" cy="150" r="92"/>
+          <circle class="ring ring-inner" cx="150" cy="150" r="86" stroke-dasharray="1 6"/>
+        </g>
+        <g class="spin-slow">
+          <circle class="ring ring-outer" cx="150" cy="150" r="64" stroke-dasharray="2 3"/>
+        </g>
+      </svg>
+      <div class="core-center"></div>
+      <div class="hud-callout hc-bl">
+        <div class="hc-label">TAREAS</div>
+        <div class="hc-value" id="notifTasks">2 PENDIENTES</div>
+        <div class="hc-sep"></div>
+        <div class="hc-label">INSTAGRAM</div>
+        <div class="hc-value" id="notifIG">3 DM</div>
+      </div>
+      <div class="hud-callout hc-br">
+        <div class="hc-label">ALERTAS</div>
+        <div class="hc-value" id="notifAlert">TODO OK</div>
+        <div class="hc-sep"></div>
+        <div class="hc-label">RED SOCIAL</div>
+        <div class="hc-value" id="notifSocial">5 NOTIF.</div>
+      </div>
+    </div>
+
+    <div class="core-status">
+      <div class="label">EN LÍNEA</div>
+      <div class="sub">ESPERANDO COMANDO DE VOZ</div>
+    </div>
+
+    <div class="waveform" id="wave"></div>
+  </div>
+
+  <!-- RIGHT PANEL -->
+  <div class="panel">
+    <div class="panel-title">REGISTRO <span class="dot"></span></div>
+    <div class="loglist">
+      <div>[06:12] <b>Correo</b> sincronizado</div>
+      <div>[06:14] <b>Calendario</b> — 3 eventos hoy</div>
+      <div>[06:19] <b>Recordatorio</b> creado</div>
+      <div class="amber">[06:22] Conector Slack — reintentando</div>
+      <div>[06:25] <b>Tareas</b> actualizadas</div>
+      <div>[06:31] Copia de seguridad OK</div>
+    </div>
+    <div class="tag-row">
+      <span class="tag">CLAUDE CODE</span>
+      <span class="tag">MCP</span>
+      <span class="tag">IA EN VIVO</span>
+    </div>
+  </div>
+</div>
+
+<div class="panel env-panel">
+  <div class="panel-title">ENTORNO <span class="dot"></span></div>
+  <div class="env-grid">
+    <div class="env-cell">
+      <div class="env-label">CLIMA</div>
+      <div class="env-value" id="envWeather">--°C</div>
+      <div class="env-sub" id="envWeatherSub">localizando…</div>
+    </div>
+    <div class="env-cell">
+      <div class="env-label">FASE LUNAR</div>
+      <div class="env-value" style="font-size:12px; display:flex; align-items:center;">
+        <span class="moon-icon" id="moonIcon"><span class="lit" id="moonLit"></span></span>
+        <span id="moonPhaseName">calculando…</span>
+      </div>
+      <div class="env-sub" id="moonIllum"></div>
+    </div>
+    <div class="env-cell">
+      <div class="env-label">EUR / USD</div>
+      <div class="env-value" id="eurUsd">--</div>
+      <div class="env-sub">1 EUR</div>
+    </div>
+    <div class="env-cell">
+      <div class="env-label">EUR / GBP</div>
+      <div class="env-value" id="eurGbp">--</div>
+      <div class="env-sub">1 EUR</div>
+    </div>
+  </div>
+</div>
+
+<div class="panel env-panel">
+  <div class="panel-title">NOTICIAS DESTACADAS <span class="dot"></span></div>
+  <div class="loglist">
+    <div><b>MUNDO</b> — Terremoto de magnitud 7.7 sacude la costa de Indonesia y daña edificios</div>
+    <div><b>EUROPA</b> — Sequía y calor extremo ponen en riesgo la fauna de los ríos alemanes</div>
+    <div><b>ORIENTE MEDIO</b> — Tensión tras ataques israelíes en Líbano; Hezbolá advierte respuesta</div>
+    <div class="amber"><b>ECONOMÍA</b> — EE.UU. presiona a la UE por presunta elusión de aranceles a China</div>
+  </div>
+  <div class="env-sub" style="margin-top:8px;">Instantánea del <span id="newsDate"></span> · actualización manual</div>
+</div>
+
+<div class="ticker">
+  <span><b>JARVIS</b> &nbsp; SISTEMA EN LÍNEA &nbsp;—&nbsp; ASISTENTE PERSONAL ACTIVO &nbsp;—&nbsp; TODOS LOS SISTEMAS OPERATIVOS &nbsp;—&nbsp; <b>JARVIS</b> &nbsp; SISTEMA EN LÍNEA &nbsp;—&nbsp; ASISTENTE PERSONAL ACTIVO &nbsp;—&nbsp; TODOS LOS SISTEMAS OPERATIVOS &nbsp;—&nbsp;</span>
+</div>
+
+<script>
+// Clock
+function tick(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString('es-ES', {hour12:false});
+  document.getElementById('date').textContent = now.toLocaleDateString('es-ES', {weekday:'long', day:'2-digit', month:'long'}).toUpperCase();
+}
+tick();
+setInterval(tick, 1000);
+
+// Fake fluctuating metrics
+function fluct(id, vid, base, range){
+  const v = Math.max(8, Math.min(97, base + (Math.random()*range - range/2)));
+  document.getElementById(id).style.width = v + '%';
+  document.getElementById(vid).textContent = Math.round(v) + '%';
+}
+setInterval(()=>{
+  fluct('m1','m1v',62,18);
+  fluct('m2','m2v',47,14);
+  fluct('m3','m3v',81,12);
+}, 1800);
+
+// ---- Clima real (Open-Meteo, sin API key) ----
+function weatherLabel(code){
+  const map = {
+    0:'Despejado',1:'Mayormente despejado',2:'Parcialmente nublado',3:'Nublado',
+    45:'Niebla',48:'Niebla helada',51:'Llovizna ligera',53:'Llovizna',55:'Llovizna densa',
+    61:'Lluvia ligera',63:'Lluvia',65:'Lluvia fuerte',71:'Nieve ligera',73:'Nieve',75:'Nieve fuerte',
+    80:'Chubascos',81:'Chubascos',82:'Chubascos fuertes',95:'Tormenta',96:'Tormenta con granizo'
+  };
+  return map[code] || 'Sin datos';
+}
+async function loadWeather(lat, lon, placeLabel){
+  try{
+    const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true`);
+    const data = await res.json();
+    const cw = data.current_weather;
+    document.getElementById('envWeather').textContent = Math.round(cw.temperature) + '°C';
+    document.getElementById('envWeatherSub').textContent = `${weatherLabel(cw.weathercode)} · ${placeLabel} · ${Math.round(cw.windspeed)} km/h viento`;
+  }catch(e){
+    document.getElementById('envWeatherSub').textContent = 'sin conexión a datos';
+  }
+}
+if(navigator.geolocation){
+  navigator.geolocation.getCurrentPosition(
+    pos => loadWeather(pos.coords.latitude.toFixed(2), pos.coords.longitude.toFixed(2), 'tu ubicación'),
+    () => loadWeather(40.42, -3.70, 'Madrid (por defecto)'),
+    {timeout:6000}
+  );
+} else {
+  loadWeather(40.42, -3.70, 'Madrid (por defecto)');
+}
+
+// ---- Fase lunar (cálculo astronómico local, sin API) ----
+function getMoonPhase(date){
+  // Ciclo sinódico ~29.53059 días. Referencia: luna nueva 6 ene 2000 18:14 UTC
+  const synodic = 29.530588853;
+  const ref = new Date(Date.UTC(2000,0,6,18,14,0));
+  const days = (date - ref) / 86400000;
+  let phase = (days % synodic) / synodic;
+  if(phase < 0) phase += 1;
+  return phase; // 0 = luna nueva, 0.5 = luna llena
+}
+function describeMoon(phase){
+  const illum = (1 - Math.cos(2*Math.PI*phase)) / 2; // 0..1
+  let name;
+  if(phase < 0.03 || phase > 0.97) name = 'Luna nueva';
+  else if(phase < 0.22) name = 'Creciente';
+  else if(phase < 0.28) name = 'Cuarto creciente';
+  else if(phase < 0.47) name = 'Gibosa creciente';
+  else if(phase < 0.53) name = 'Luna llena';
+  else if(phase < 0.72) name = 'Gibosa menguante';
+  else if(phase < 0.78) name = 'Cuarto menguante';
+  else name = 'Menguante';
+  return {name, illum};
+}
+function renderMoon(){
+  const phase = getMoonPhase(new Date());
+  const {name, illum} = describeMoon(phase);
+  document.getElementById('moonPhaseName').textContent = name;
+  document.getElementById('moonIllum').textContent = Math.round(illum*100) + '% iluminada';
+  const lit = document.getElementById('moonLit');
+  // Representación simplificada: barrido del disco iluminado según la fase
+  const widthPct = illum*100;
+  const fromRight = phase < 0.5;
+  lit.style.width = widthPct + '%';
+  lit.style.left = fromRight ? 'auto' : '0';
+  lit.style.right = fromRight ? '0' : 'auto';
+}
+renderMoon();
+
+// ---- Divisas en vivo (Frankfurter API, sin API key) ----
+async function loadRates(){
+  try{
+    const res = await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD,GBP');
+    const data = await res.json();
+    document.getElementById('eurUsd').textContent = data.rates.USD.toFixed(4);
+    document.getElementById('eurGbp').textContent = data.rates.GBP.toFixed(4);
+  }catch(e){
+    document.getElementById('eurUsd').textContent = 'N/D';
+    document.getElementById('eurGbp').textContent = 'N/D';
+  }
+}
+loadRates();
+setInterval(loadRates, 5*60*1000);
+
+// Waveform bars
+const wave = document.getElementById('wave');
+for(let i=0;i<28;i++){
+  const bar = document.createElement('i');
+  bar.style.animationDelay = (Math.random()*1.2)+'s';
+  bar.style.animationDuration = (0.8 + Math.random()*0.8)+'s';
+  wave.appendChild(bar);
+}
+
+// ---- Notificaciones alrededor del núcleo ----
+const mailStates = ['3 NUEVOS','1 NUEVO','SIN LEER: 0','5 NUEVOS'];
+const taskStates = ['2 PENDIENTES','4 PENDIENTES','TODO AL DÍA','1 URGENTE'];
+const alertStates = ['TODO OK','REVISAR RED','TODO OK','SYNC OK'];
+const callStates = ['1 PERDIDA','SIN PERDIDAS','2 PERDIDAS','SIN PERDIDAS'];
+const waStates = ['2 MENSAJES','1 MENSAJE','SIN LEER','4 MENSAJES'];
+const igStates = ['3 DM','1 DM','SIN DM','2 DM'];
+const socialStates = ['5 NOTIF.','2 NOTIF.','8 NOTIF.','3 NOTIF.'];
+let mi=0, ti=0, ai=0, ci=0, wi=0, ii=0, si=0;
+setInterval(()=>{ mi=(mi+1)%mailStates.length; document.getElementById('notifMail').textContent = mailStates[mi]; }, 6000);
+setInterval(()=>{ ti=(ti+1)%taskStates.length; document.getElementById('notifTasks').textContent = taskStates[ti]; }, 8000);
+setInterval(()=>{ ai=(ai+1)%alertStates.length; document.getElementById('notifAlert').textContent = alertStates[ai]; }, 10000);
+setInterval(()=>{ ci=(ci+1)%callStates.length; document.getElementById('notifCalls').textContent = callStates[ci]; }, 7000);
+setInterval(()=>{ wi=(wi+1)%waStates.length; document.getElementById('notifWA').textContent = waStates[wi]; }, 9000);
+setInterval(()=>{ ii=(ii+1)%igStates.length; document.getElementById('notifIG').textContent = igStates[ii]; }, 11000);
+setInterval(()=>{ si=(si+1)%socialStates.length; document.getElementById('notifSocial').textContent = socialStates[si]; }, 12500);
+
+// Fecha del snapshot de noticias
+document.getElementById('newsDate').textContent = new Date().toLocaleDateString('es-ES', {day:'2-digit', month:'long', year:'numeric'});
+
+// ---- Control de voz (Web Speech API — funciona en el navegador, no controla dispositivos reales) ----
+const micBtn = document.getElementById('micBtn');
+const micLabel = document.getElementById('micLabel');
+const voiceLog = document.getElementById('voiceLog');
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function setDevice(id, on, onText, offText){
+  const el = document.getElementById(id);
+  el.textContent = on ? onText : offText;
+  el.classList.toggle('on', on);
+  el.classList.toggle('off', !on);
+}
+
+// ---- Reproductor de música real (pistas instrumentales libres de derechos, sin login) ----
+const playlist = [
+  { name: 'Instrumental 1', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
+  { name: 'Instrumental 2', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
+  { name: 'Instrumental 3', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+  { name: 'Instrumental 4', url: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3' }
+];
+let trackIndex = 0;
+const audioPlayer = document.getElementById('audioPlayer');
+const trackName = document.getElementById('trackName');
+const playBtn = document.getElementById('playBtn');
+
+function loadTrack(i, autoplay){
+  trackIndex = (i + playlist.length) % playlist.length;
+  const t = playlist[trackIndex];
+  audioPlayer.src = t.url;
+  trackName.innerHTML = 'Pista: <b>' + t.name + '</b>';
+  if(autoplay){
+    audioPlayer.play().catch(err=>{
+      trackName.innerHTML = 'No se pudo reproducir (' + err.name + '). Toca ▶ PLAY directamente.';
+    });
+  }
+}
+function playMusic(){
+  if(!audioPlayer.src) loadTrack(0, false);
+  audioPlayer.play().then(()=>{
+    playBtn.textContent = '⏸ PAUSA';
+    setDevice('devMusic', true, 'SONANDO', 'PARADA');
+  }).catch(err=>{
+    trackName.innerHTML = 'No se pudo reproducir: <b>' + err.name + '</b> — ' + (err.message || '');
+  });
+}
+function pauseMusic(){
+  audioPlayer.pause();
+  playBtn.textContent = '▶ PLAY';
+  setDevice('devMusic', false, 'SONANDO', 'PARADA');
+}
+playBtn.addEventListener('click', ()=>{
+  if(audioPlayer.paused) playMusic(); else pauseMusic();
+});
+document.getElementById('nextBtn').addEventListener('click', ()=>{ loadTrack(trackIndex+1, !audioPlayer.paused); });
+document.getElementById('prevBtn').addEventListener('click', ()=>{ loadTrack(trackIndex-1, !audioPlayer.paused); });
+audioPlayer.addEventListener('ended', ()=>{ loadTrack(trackIndex+1, true); });
+audioPlayer.addEventListener('error', ()=>{
+  trackName.innerHTML = 'Error cargando la pista (revisa tu conexión).';
+});
+
+// Búsqueda externa real: abre Spotify/YouTube con lo que escribas
+document.getElementById('extSpotify').addEventListener('click', ()=>{
+  const q = document.getElementById('extQuery').value.trim();
+  if(!q) return;
+  window.open('https://open.spotify.com/search/' + encodeURIComponent(q), '_blank');
+});
+document.getElementById('extYT').addEventListener('click', ()=>{
+  const q = document.getElementById('extQuery').value.trim();
+  if(!q) return;
+  window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank');
+});
+
+let voiceOutputEnabled = true;
+let selectedVoice = null;
+
+function speak(text){
+  if(!voiceOutputEnabled) return;
+  if(!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = selectedVoice ? selectedVoice.lang : 'es-ES';
+  if(selectedVoice) u.voice = selectedVoice;
+  u.pitch = 0.8;
+  u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+const muteSwitch = document.getElementById('muteSwitch');
+muteSwitch.addEventListener('click', ()=>{
+  voiceOutputEnabled = !voiceOutputEnabled;
+  muteSwitch.classList.toggle('on', !voiceOutputEnabled);
+  if(!voiceOutputEnabled) window.speechSynthesis.cancel();
+});
+
+// ---- Selección de voz (prioriza una voz masculina/grave estilo "mayordomo de IA") ----
+const voiceSelect = document.getElementById('voiceSelect');
+function voiceScore(v){
+  const n = v.name.toLowerCase();
+  let score = 0;
+  if(v.lang.toLowerCase().startsWith('es')) score += 10;
+  if(/male|hombre|jorge|diego|carlos|pablo|men\b|varón/.test(n)) score += 5;
+  if(/female|mujer|maría|paulina|mónica/.test(n)) score -= 3;
+  if(/google|natural|premium|enhanced/.test(n)) score += 2;
+  return score;
+}
+function populateVoices(){
+  const all = window.speechSynthesis.getVoices();
+  if(!all.length) return;
+  const sorted = [...all].sort((a,b)=> voiceScore(b) - voiceScore(a));
+  voiceSelect.innerHTML = '';
+  sorted.forEach((v, i)=>{
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = v.name + ' (' + v.lang + ')';
+    voiceSelect.appendChild(opt);
+  });
+  selectedVoice = sorted[0];
+  voiceSelect.onchange = ()=>{ selectedVoice = sorted[voiceSelect.value]; };
+}
+if(window.speechSynthesis){
+  populateVoices();
+  window.speechSynthesis.onvoiceschanged = populateVoices;
+}
+
+// ---- Memoria persistente de Jarvis (guardada en este navegador/dispositivo) ----
+function loadMemory(){
+  try{
+    const raw = localStorage.getItem('jarvis-memoria');
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){
+    return [];
+  }
+}
+function saveMemory(history){
+  try{
+    const trimmed = history.slice(-40);
+    localStorage.setItem('jarvis-memoria', JSON.stringify(trimmed));
+  }catch(e){ /* si falla, seguimos sin memoria esta vez */ }
+}
+
+// ---- Llave de la API (tuya, se guarda solo en este navegador) ----
+function getApiKey(){
+  return localStorage.getItem('jarvis-api-key') || '';
+}
+function setApiKey(key){
+  localStorage.setItem('jarvis-api-key', key.trim());
+}
+
+const apiKeyInput = document.getElementById('apiKeyInput');
+const apiKeyStatus = document.getElementById('apiKeyStatus');
+if(getApiKey()){
+  apiKeyInput.placeholder = '•••••••••••••••• (guardada)';
+  apiKeyStatus.textContent = 'Llave guardada en este navegador. Pega otra para reemplazarla.';
+}
+document.getElementById('apiKeySave').addEventListener('click', ()=>{
+  const val = apiKeyInput.value.trim();
+  if(!val){ apiKeyStatus.textContent = 'Pega tu llave antes de guardar.'; return; }
+  setApiKey(val);
+  apiKeyInput.value = '';
+  apiKeyInput.placeholder = '•••••••••••••••• (guardada)';
+  apiKeyStatus.textContent = 'Llave guardada. Ya puedes preguntarle algo a Jarvis.';
+});
+
+async function askAI(question, label){
+  label = label || 'Escuché';
+  const apiKey = getApiKey();
+  if(!apiKey){
+    voiceLog.innerHTML = 'Falta tu llave de la API. Pégala arriba en "LLAVE API" y toca Guardar.';
+    return;
+  }
+  voiceLog.innerHTML = 'Pensando…';
+  try{
+    const now = new Date();
+    const fechaHoy = now.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+    const history = loadMemory();
+    const messages = [...history, { role: 'user', content: question }];
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": apiKey,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-6",
+        max_tokens: 300,
+        system: "Eres JARVIS, el asistente de voz de un HUD personal con memoria a largo plazo: recuerdas conversaciones de días, meses o años anteriores gracias al historial que se te adjunta. Hoy es " + fechaHoy + ". Responde en español, de forma breve, natural y hablada (2-4 frases máximo, sin listas ni markdown). Si el historial contiene algo relevante para la pregunta, úsalo con naturalidad, como quien recuerda algo de verdad. Si la pregunta trata sobre información actual, reciente, noticias o precios, usa la búsqueda web.",
+        messages: messages,
+        tools: [{ type: "web_search_20250305", name: "web_search" }]
+      })
+    });
+    const data = await response.json();
+    if(data.error){
+      voiceLog.innerHTML = 'Error de la API: <b>' + (data.error.message || data.error.type || 'desconocido') + '</b>';
+      return;
+    }
+    const answer = (data.content || []).filter(b => b.type === 'text').map(b => b.text || '').join(' ').trim();
+    if(!answer){
+      voiceLog.innerHTML = 'Respuesta vacía. Estado HTTP: <b>' + response.status + '</b>. Prueba de nuevo.';
+      return;
+    }
+    voiceLog.innerHTML = label + ': <b>"' + question + '"</b><br>' + answer;
+    speak(answer);
+
+    const newHistory = [...history, { role: 'user', content: question }, { role: 'assistant', content: answer }];
+    saveMemory(newHistory);
+  }catch(e){
+    voiceLog.innerHTML = 'No pude conectar con la IA (' + (e.message || 'error de red') + ').';
+    speak('No pude conectar con la inteligencia artificial ahora mismo.');
+  }
+}
+
+function handleCommand(text, label){
+  label = label || 'Escuché';
+  const t = text.toLowerCase();
+  voiceLog.innerHTML = label + ': <b>"' + text + '"</b>';
+  let responded = false;
+
+  if(t.includes('luz') || t.includes('luces')){
+    const on = !(t.includes('apaga') || t.includes('apagar'));
+    setDevice('devLight', on, 'ENCENDIDA', 'APAGADA');
+    speak(on ? 'Encendiendo la luz.' : 'Apagando la luz.');
+    responded = true;
+  }
+  if(t.includes('música') || t.includes('musica') || t.includes('canción')){
+    const on = !(t.includes('para') || t.includes('detén') || t.includes('detener') || t.includes('apaga'));
+    if(on){ playMusic(); speak('Reproduciendo música.'); }
+    else { pauseMusic(); speak('Deteniendo la música.'); }
+    responded = true;
+  }
+  if(t.includes('clima') || t.includes('aire') || t.includes('temperatura ')){
+    const on = !(t.includes('apaga') || t.includes('para'));
+    setDevice('devClima', on, 'ENCENDIDA', 'APAGADA');
+    speak(on ? 'Activando climatización.' : 'Apagando climatización.');
+    responded = true;
+  }
+  if(!responded){
+    askAI(text, label);
+  }
+}
+
+if(SpeechRecognition){
+  const recognition = new SpeechRecognition();
+  recognition.lang = 'es-ES';
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  micBtn.addEventListener('click', ()=>{
+    micBtn.classList.add('listening');
+    micLabel.textContent = 'ESCUCHANDO…';
+    voiceLog.textContent = '';
+    try{ recognition.start(); }catch(e){}
+  });
+
+  recognition.onresult = (e)=>{
+    const text = e.results[0][0].transcript;
+    handleCommand(text);
+  };
+  recognition.onerror = ()=>{
+    voiceLog.textContent = 'No se pudo escuchar. Revisa el permiso de micrófono.';
+  };
+  recognition.onend = ()=>{
+    micBtn.classList.remove('listening');
+    micLabel.textContent = 'TOCA PARA HABLAR';
+  };
+} else {
+  micBtn.addEventListener('click', ()=>{
+    voiceLog.textContent = 'Tu navegador no soporta reconocimiento de voz. Prueba en Chrome.';
+  });
+}
+
+// ---- Entrada de texto ----
+const textInput = document.getElementById('textInput');
+const textSend = document.getElementById('textSend');
+function sendTyped(){
+  const val = textInput.value.trim();
+  if(!val) return;
+  handleCommand(val, 'Escribiste');
+  textInput.value = '';
+}
+textSend.addEventListener('click', sendTyped);
+textInput.addEventListener('keydown', (e)=>{
+  if(e.key === 'Enter') sendTyped();
+});
+
+// ---- Lectura automática de notificaciones (anuncia por voz lo que hay en pantalla) ----
+const autoReadBtn = document.getElementById('autoReadBtn');
+const autoReadLabel = document.getElementById('autoReadLabel');
+const autoReadDot = document.getElementById('autoReadDot');
+const autoReadLog = document.getElementById('autoReadLog');
+let autoReadOn = false;
+let autoReadInterval = null;
+let lastAnnounced = {};
+
+function currentNotifSnapshot(){
+  return {
+    mail: document.getElementById('notifMail').textContent,
+    cal: document.getElementById('notifCal').textContent,
+    tasks: document.getElementById('notifTasks').textContent,
+    wa: document.getElementById('notifWA').textContent,
+    ig: document.getElementById('notifIG').textContent,
+    calls: document.getElementById('notifCalls').textContent
+  };
+}
+
+function announceChanges(){
+  const now = currentNotifSnapshot();
+  const changed = [];
+  if(now.mail !== lastAnnounced.mail) changed.push('correo: ' + now.mail);
+  if(now.wa !== lastAnnounced.wa) changed.push('whatsapp: ' + now.wa);
+  if(now.ig !== lastAnnounced.ig) changed.push('instagram: ' + now.ig);
+  if(now.calls !== lastAnnounced.calls) changed.push('llamadas: ' + now.calls);
+  if(now.tasks !== lastAnnounced.tasks) changed.push('tareas: ' + now.tasks);
+  if(now.cal !== lastAnnounced.cal) changed.push('calendario: ' + now.cal);
+
+  if(changed.length){
+    const msg = 'Actualización. ' + changed.join('. ');
+    autoReadLog.innerHTML = 'Última lectura: <b>' + changed.join(' · ') + '</b>';
+    speak(msg);
+  }
+  lastAnnounced = now;
+}
+
+autoReadBtn.addEventListener('click', ()=>{
+  autoReadOn = !autoReadOn;
+  autoReadBtn.classList.toggle('listening', autoReadOn);
+  autoReadLabel.textContent = autoReadOn ? 'LECTURA ACTIVA' : 'ACTIVAR LECTURA';
+  if(autoReadOn){
+    lastAnnounced = currentNotifSnapshot();
+    speak('Lectura automática activada. Te avisaré de las novedades.');
+    autoReadLog.textContent = 'Escuchando cambios en correo, mensajes, llamadas y calendario…';
+    autoReadInterval = setInterval(announceChanges, 6500);
+  } else {
+    clearInterval(autoReadInterval);
+    speak('Lectura automática desactivada.');
+    autoReadLog.textContent = 'Cuando esté activa, el asistente anunciará por voz correos, mensajes y eventos nuevos.';
+  }
+});
+
+// ---- Registro del service worker (permite instalar como app / funcionar sin conexión) ----
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(()=>{ /* si falla, la app sigue funcionando en el navegador normal */ });
+  });
+}
+
+// ---- Botón de instalación (aparece cuando Chrome permite "Añadir a inicio") ----
+let deferredInstallPrompt = null;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const btn = document.getElementById('installBtn');
+  if(btn) btn.style.display = 'block';
+});
+document.addEventListener('DOMContentLoaded', ()=>{
+  const btn = document.getElementById('installBtn');
+  if(btn){
+    btn.addEventListener('click', async ()=>{
+      if(!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      btn.style.display = 'none';
+    });
+  }
+});
+</script>
+
+</body>
+</html>
